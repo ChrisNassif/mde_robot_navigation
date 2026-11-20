@@ -36,7 +36,7 @@ This is a stationary-camera, depth-only Nvblox test. It does not run cuVSLAM, es
 tmux new -As mapping
 ```
 
-To get four terminals visible in a 2 x 2 grid:
+If you are using the text console with tmux, do this to get four terminals visible in a 2 x 2 grid:
 
 - Press **Ctrl+B**, release the keys, then press **%** to split left/right.
 - In the right pane, press **Ctrl+B**, then **"** to split top/bottom.
@@ -50,9 +50,9 @@ isaac-ros activate
 source "$ISAAC_ROS_WS/install/setup.bash"
 ```
 
-The commands below use four window panes, one for each continuously running process. Leave each command running while starting the next pane.
+The commands below use four terminal windows, one for each continuously running process. Leave each command running while starting the next terminal.
 
-### 2. Top-left pane: RealSense depth camera
+### 2. First terminal: RealSense depth camera
 
 ```bash
 isaac-ros activate
@@ -68,7 +68,7 @@ ros2 launch realsense2_camera rs_launch.py \
 ```
 
 
-### 3. Top-right pane: fixed camera transform
+### 3. Second terminal: fixed camera transform
 
 This tells Nvblox that the stationary camera is at the origin of the `odom` coordinate frame. The RealSense driver provides the camera's own optical-frame transforms.
 
@@ -84,7 +84,7 @@ ros2 run tf2_ros static_transform_publisher \
 ```
 
 
-### 4. Bottom-left pane: Start Nvblox with relevant topics from the custom Python file
+### 4. Third terminal: Start Nvblox with relevant topics from the custom Python file
 
 ```bash
 isaac-ros activate
@@ -109,7 +109,7 @@ cp ros_packages/robot_navigation_launch/robot_navigation_launch/nvblox_static_d4
 ```
 
 
-### 5. Bottom-right pane: Foxglove Bridge
+### 5. Fourth terminal: Foxglove Bridge
 
 ```bash
 isaac-ros activate
@@ -136,7 +136,7 @@ Replace `<JETSON_IP>` with the actual Jetson IP address.
 In Foxglove on the operator laptop:
 
 1. Open a 3D panel and set the fixed/display frame to **`odom`**.
-2. Enable the Nvblox geometry topic, typically **`/nvblox_node/tsdf_layer`**
+2. Enable the Nvblox geometry topic, **`/nvblox_node/tsdf_layer`**
 3. If the Nvblox voxel/mesh topic is not rendered, install/enable NVIDIA's **Nvblox Foxglove** extension in Foxglove Desktop.
 4. Optionally show **`/nvblox_node/static_esdf_pointcloud`** to view the horizontal obstacle-distance slice. You can disable this or the 3D panel's grid to reduce clutter.
 
@@ -146,7 +146,7 @@ The actual 3D map should update continuously as long as all four processes remai
 
 ### 6. How to change the voxel resolution
 
-Voxel size is the side length of a cube in meters. Smaller values give finer detail but usually need more GPU memory and processing time.
+Smaller voxel sizes (so better resolution) gives much better detail but usually need more GPU memory and processing time. Also the map will update less frequently.
 
 | `voxel_size` | Resolution |
 |---|---|
@@ -155,7 +155,7 @@ Voxel size is the side length of a cube in meters. Smaller values give finer det
 | `0.025` | 2.5 cm |
 | `0.01` | 1 cm; much heavier on an 8 GB Jetson |
 
-1. In the Nvblox pane only, press **Ctrl+C** to stop Nvblox. Leave the camera, static TF, and Foxglove Bridge running.
+1. In the Nvblox terminal pane only, press **Ctrl+C** to stop Nvblox. Leave the camera, static TF, and Foxglove Bridge running.
 2. Edit the Python launch file:
 
    ```bash
