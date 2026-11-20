@@ -144,7 +144,7 @@ The actual 3D map should update continuously as long as all four processes remai
 
 
 
-##6. How to change the voxel resolution
+### 6. How to change the voxel resolution
 
 Voxel size is the side length of a cube in meters. Smaller values give finer detail but usually need more GPU memory and processing time.
 
