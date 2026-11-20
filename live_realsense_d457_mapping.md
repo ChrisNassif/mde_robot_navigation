@@ -226,7 +226,7 @@ These commands change the default boot target until you reverse them. Rebooting 
 
 
 
-### Installation steps for the Intel RealSense SDK and ROS 2 camera driver
+## Installation steps for the Intel RealSense SDK and ROS 2 camera driver
 
 
 
