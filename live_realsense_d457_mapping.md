@@ -1,4 +1,4 @@
-# Live RealSense D457 Mapping on the Jetson (ROS 2 + Nvblox + Foxglove)
+# Backup Camera Mapping Test with Intel RealSense D457 (ROS 2 + Nvblox + Foxglove)
 
 These are the commands used to generate a live 3D map from the backup Intel RealSense D457 on Jetson and view the map in Foxglove Desktop on a separate laptop over Wi-Fi.
 
