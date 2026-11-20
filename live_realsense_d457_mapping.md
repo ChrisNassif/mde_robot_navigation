@@ -210,22 +210,20 @@ sudo reboot
 
 These commands change the default boot target until you reverse them. Rebooting stops the old tmux processes.
 
-## Troubleshooting
 
-| Problem | What to check |
-|---|---|
-| Foxglove shows no live map | Are the camera, TF, Nvblox, and Foxglove Bridge processes all running? Is Foxglove connected to the Jetson's current IP on port `8765`? |
-| Camera fails to start or has no depth images | Run `lsusb -t`; check USB connection and bandwidth; confirm camera is in depth-only mode with `640x480x15`. |
-| `/nvblox_node` is missing | Activate the proper ROS / Isaac ROS environment in the querying pane; check if Nvblox exited or crashed. |
-| Nvblox reports `0.05` after changing the file | Stop old Nvblox processes; confirm the right Python file is being launched; use `ros2 param get` rather than judging by Foxglove cube appearance. |
-| Map looks wrong when moving camera | Expected: this test uses a **fixed** transform, not cuVSLAM. Keep the camera stationary. |
-| cuVSLAM or `infra2` not working | Not required for this depth-only pipeline. Stereo VSLAM was not part of the successful live mapping test. |
-| Nvblox runs out of RAM at small voxels | Return to `0.05` or `0.10`; close unused workloads; monitor `tegrastats`. |
-| Plane or colored grid obscures 3D scene | Hide Foxglove's Grid layer and/or the Nvblox ESDF point-cloud/marker topics. This does not change the underlying 3D map. |
 
-## Full installation (one-time setup; not required to run on our already-configured Jetson)
 
-The commands here document the versions and process used in the terminal history. They are specific to **Ubuntu 24.04 + ROS 2 Jazzy + Isaac ROS 4.6 on our Jetson**. Do not apply them blindly to a different JetPack or Ubuntu version. Installing NVIDIA/ROS dependencies may change existing OpenCV/JetPack packages; inspect apt's proposed changes before accepting them.
+
+
+
+
+
+
+
+
+
+
+
 
 
 ### Installation steps for the Intel RealSense SDK and ROS 2 camera driver
