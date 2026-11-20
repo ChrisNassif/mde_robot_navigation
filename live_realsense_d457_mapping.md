@@ -4,7 +4,7 @@ These are the commands used to generate a live 3D map from the backup Intel Real
 
 Start at [Run the mapping](#run-the-mapping-already-installed). The installation section afterwards is just so the installation steps were written down somewhere.
 
-This is a stationary-camera, depth-only Nvblox test. It does not run cuVSLAM, estimate camera motion, launch Nav2, or use the final Orbbec Gemini 2 XL. You can move the camera during this test, however the result in Foxglove is that it will the environment will move around the camera, rather than the camera move through the environment. No accumulated map is created. Foxglove only shows a recreation of what the camera immediately sees.
+This is a stationary-camera, depth-only Nvblox test. It does not run cuVSLAM, estimate camera motion, launch Nav2, or use the final Orbbec Gemini 2 XL. You can move the camera during this test, however the result in Foxglove is the environment will move around the camera, rather than the camera move through the environment. No accumulated map is created. Foxglove only shows a recreation of what the camera immediately sees in front of it.
 
 ## Tested setup
 
