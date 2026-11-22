@@ -3,44 +3,14 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "src/microcontroller_drivers.h"
 
-#define BAUD_RATE          57600
+#define JETSON_COMMUNICATION_BAUD_RATE          57600
 #define SYNC_BYTE          0xAA
 
 #define OPCODE_RX_VELOCITY 0x00
 #define OPCODE_TX_IMU      0x00
 #define OPCODE_TX_GPS      0x01
-
-
-float test1 = 0.1;
-float test2 = 0.2;
-float test3 = 1;
-
-
-struct __attribute__((packed)) VelocityPayload {
-    float linear_x;
-    float angular_z;
-};
-
-
-
-struct __attribute__((packed)) ImuPayload {
-    float  orientation[4];                    // w, x, y, z
-    double orientation_covariance[9];         // row major 3x3 matrix
-    float  angular_velocity[3];               // x, y, z
-    double angular_velocity_covariance[9];    // row major 3x3 matrix
-    float  linear_acceleration[3];            // x, y, z
-    double linear_acceleration_covariance[9]; // row major 3x3 matrix
-};
-
-
-struct __attribute__((packed)) GpsPayload {
-    double longitude;
-    double latitude;
-    double altitude;
-    double position_covariance[9];            // row-major 3x3
-};
-
 
 
 
@@ -82,86 +52,6 @@ uint8_t compute_packet_crc8(uint8_t opcode, const uint8_t *payload, size_t paylo
 
 
 
-// Placeholder Functions
-bool read_imu(ImuPayload &imu_data) {
-
-    // Test Data
-
-    imu_data.orientation[0] = 1.0;
-    imu_data.orientation[1] = 0.0;
-    imu_data.orientation[2] = 0.0;
-    imu_data.orientation[3] = 0.0;
-
-    imu_data.orientation_covariance[0] = 0.4;
-    imu_data.orientation_covariance[1] = 0.0;
-    imu_data.orientation_covariance[2] = 0.0;
-    imu_data.orientation_covariance[3] = 0.0;
-    imu_data.orientation_covariance[4] = 0.1;
-    imu_data.orientation_covariance[5] = 0.0;
-    imu_data.orientation_covariance[6] = 0.0;
-    imu_data.orientation_covariance[7] = 0.0;
-    imu_data.orientation_covariance[8] = 0.1;
-
-    imu_data.angular_velocity[0] = 0.3;
-    imu_data.angular_velocity[1] = 0.2;
-    imu_data.angular_velocity[2] = 0.1;
-
-    imu_data.angular_velocity_covariance[0] = 0.1;
-    imu_data.angular_velocity_covariance[1] = 0.0;
-    imu_data.angular_velocity_covariance[2] = 0.0;
-    imu_data.angular_velocity_covariance[3] = 0.0;
-    imu_data.angular_velocity_covariance[4] = 0.1;
-    imu_data.angular_velocity_covariance[5] = 0.0;
-    imu_data.angular_velocity_covariance[6] = 0.0;
-    imu_data.angular_velocity_covariance[7] = 0.0;
-    imu_data.angular_velocity_covariance[8] = 0.1;
-
-    imu_data.linear_acceleration[0] = test1;
-    imu_data.linear_acceleration[1] = test2;
-    imu_data.linear_acceleration[2] = test3;
-
-    // test3++;
-
-    imu_data.linear_acceleration_covariance[0] = 0.1;
-    imu_data.linear_acceleration_covariance[1] = 0.0;
-    imu_data.linear_acceleration_covariance[2] = 0.0;
-    imu_data.linear_acceleration_covariance[3] = 0.0;
-    imu_data.linear_acceleration_covariance[4] = 0.1;
-    imu_data.linear_acceleration_covariance[5] = 0.0;
-    imu_data.linear_acceleration_covariance[6] = 0.0;
-    imu_data.linear_acceleration_covariance[7] = 0.0;
-    imu_data.linear_acceleration_covariance[8] = 0.1;
-
-    return true;
-}
-
-bool read_gps(GpsPayload &gps_data) {
-
-    gps_data.longitude = -80.4139;
-    gps_data.latitude = 37.2296;
-    gps_data.altitude = 0.6;
-
-    gps_data.position_covariance[0] = 0.8;
-    gps_data.position_covariance[1] = 0.0;
-    gps_data.position_covariance[2] = 0.0;
-    gps_data.position_covariance[3] = 0.0;
-    gps_data.position_covariance[4] = 0.5;
-    gps_data.position_covariance[5] = 0.0;
-    gps_data.position_covariance[6] = 0.0;
-    gps_data.position_covariance[7] = 0.0;
-    gps_data.position_covariance[8] = 0.5;
-
-    return true;
-}
-
-
-void set_robot_desired_velocity(float linear_x, float angular_z) {
-    test1 = linear_x;
-    test2 = angular_z;
-}
-
-
-
 
 void send_packet(uint8_t opcode, const void *payload, size_t payload_size) {
     const uint8_t *payload_bytes = static_cast<const uint8_t *>(payload);
@@ -174,14 +64,14 @@ void send_packet(uint8_t opcode, const void *payload, size_t payload_size) {
 }
 
 void send_imu_data() {
-    ImuPayload imu_data = {};
+    ImuPayload imu_data;
     if (read_imu(imu_data)) {
         send_packet(OPCODE_TX_IMU, &imu_data, sizeof(ImuPayload));
     }
 }
 
 void send_gps_data() {
-    GpsPayload gps_data = {};
+    GpsPayload gps_data;
     if (read_gps(gps_data)) {
         send_packet(OPCODE_TX_GPS, &gps_data, sizeof(GpsPayload));
     }
@@ -255,38 +145,39 @@ void read_incoming_packets() {
 
 
 
-unsigned long last_imu_time_ms = 0;
-unsigned long last_gps_time_ms = 0;
-
-const unsigned long IMU_INTERVAL_MS = 10;   // 100 Hz
-const unsigned long GPS_INTERVAL_MS = 100;  // 10 Hz
 
 void setup() {
-    Serial.begin(BAUD_RATE);
+    Serial.begin(JETSON_COMMUNICATION_BAUD_RATE);
+
+    initIMU();
+    initGPS();
 }
+
+
+
+unsigned long last_imu_time_ms = 0;
+unsigned long last_gps_time_ms = 0;
 
 void loop() {
     // Continuously parse incoming velocity commands whenever they are available
     read_incoming_packets();
 
+    // parse incoming GPS serial as quickly as possible
+    while (Serial1.available() > 0) {
+        gps.encode(Serial1.read());
+    }
+
     unsigned long time_now = millis();
 
     // Transmit IMU data at 100 Hz
-    if (time_now - last_imu_time_ms >= IMU_INTERVAL_MS) {
+    if (time_now - last_imu_time_ms >= IMU_SAMPLE_RATE_MS) {
         last_imu_time_ms = time_now;
         send_imu_data();
     }
 
     // Transmit GPS data at 10 Hz
-    if (time_now - last_gps_time_ms >= GPS_INTERVAL_MS) {
+    if (time_now - last_gps_time_ms >= GPS_SAMPLE_RATE_MS) {
         last_gps_time_ms = time_now;
         send_gps_data();
     }
-
-    // Later on add a small controller that allows us to move the robot to get to the velocity command from the set_robot_desired_velocity function
 }
-
-
-
-
-
