@@ -1,6 +1,6 @@
 navsat_transform:
   ros__parameters:
-    frequency: 10.0
+    frequency: 100.0
     delay: 3.0
     magnetic_declination_radians: 0.0   # We already compute magnetic declination manually and automatically
     yaw_offset: 0.0                     # We already compute this on the raspberry pi pico

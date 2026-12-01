@@ -74,9 +74,6 @@ def generate_launch_description():
         respawn_delay=0.5
     )
 
-
-
-
     # nav2_launch = IncludeLaunchDescription(
     #     PythonLaunchDescriptionSource(os.path.join(nav2_bringup_dir, "launch", "navigation_launch.py")),
     #     launch_arguments={

@@ -5,7 +5,7 @@ ROS2 Installation: https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Deb
 
 sudo apt install ros-jazzy-navigation2 ros-jazzy-nav2-bringup
 sudo apt install ros-jazzy-robot-localization
-
+sudo apt install ros-jazzy-ntrip-client ros-jazzy-rtcm-msgs
 
 pip install -r requirements.txt
 

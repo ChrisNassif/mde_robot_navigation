@@ -4,53 +4,20 @@
 #include <string.h>
 
 #include "src/microcontroller_drivers.h"
+#include "src/utils.h"
 
-#define JETSON_COMMUNICATION_BAUD_RATE          57600
-#define SYNC_BYTE          0xAA
+#define JETSON_COMMUNICATION_BAUD_RATE 57600
+#define SYNC_BYTE 0xAA
 
 #define OPCODE_RX_VELOCITY 0x00
-#define OPCODE_TX_IMU      0x00
-#define OPCODE_TX_GPS      0x01
+#define OPCODE_RX_RTCM 0x01
+#define OPCODE_TX_IMU 0x00
+#define OPCODE_TX_GPS 0x01
+
+#define MAX_RTCM_PAYLOAD_SIZE 1024
 
 
-
-// Just a function to compute crc8 (8 bit error correction) that can be found literally anywhere online
-uint8_t compute_crc8(const uint8_t *data, size_t len) {
-    uint8_t crc = 0xFF;
-    for (size_t i = 0; i < len; i++) {
-        crc ^= data[i];
-        for (uint8_t bit = 0; bit < 8; bit++) {
-            if (crc & 0x80) {
-                crc = (uint8_t)((crc << 1) ^ 0x07);
-            }
-            else {
-                crc <<= 1;
-            }
-        }
-    }
-    return crc;
-}
-
-// Helper to compute CRC over (opcode + payload) without using a temporary variable length buffer
-uint8_t compute_packet_crc8(uint8_t opcode, const uint8_t *payload, size_t payload_len) {
-    uint8_t crc = compute_crc8(&opcode, 1);
-
-    for (size_t i = 0; i < payload_len; i++) {
-        crc ^= payload[i];
-        for (uint8_t bit = 0; bit < 8; bit++) {
-            if (crc & 0x80) {
-                crc = (uint8_t)((crc << 1) ^ 0x07);
-            }
-            else {
-                crc <<= 1;
-            }
-        }
-    }
-    return crc;
-}
-
-
-
+#define CALIBRATE_IMU false
 
 
 void send_packet(uint8_t opcode, const void *payload, size_t payload_size) {
@@ -84,14 +51,17 @@ void send_gps_data() {
 enum RxState {
     WAIT_SYNC,
     WAIT_OPCODE,
+    WAIT_RTCM_LEN_LOW,
+    WAIT_RTCM_LEN_HIGH,
     WAIT_PAYLOAD,
     WAIT_CRC
 };
 
-RxState rx_state = WAIT_SYNC;
-uint8_t rx_opcode = 0;
-uint8_t rx_buffer[sizeof(VelocityPayload)];
-size_t  rx_index = 0;
+RxState  rx_state = WAIT_SYNC;
+uint8_t  rx_opcode = 0;
+uint16_t rx_expected_len = 0;
+uint8_t  rx_buffer[MAX_RTCM_PAYLOAD_SIZE];
+size_t   rx_index = 0;
 
 void read_incoming_packets() {
     while (Serial.available() > 0) {
@@ -107,8 +77,13 @@ void read_incoming_packets() {
             case WAIT_OPCODE:
                 rx_opcode = byte_in;
                 if (rx_opcode == OPCODE_RX_VELOCITY) {
+                    rx_expected_len = sizeof(VelocityPayload);
                     rx_index = 0;
                     rx_state = WAIT_PAYLOAD;
+                }
+                else if (rx_opcode == OPCODE_RX_RTCM) {
+                    rx_index = 0;
+                    rx_state = WAIT_RTCM_LEN_LOW;
                 }
                 else {
                     // Unknown opcode, so we should go back to hunting for sync byte
@@ -116,20 +91,52 @@ void read_incoming_packets() {
                 }
                 break;
 
+            case WAIT_RTCM_LEN_LOW:
+                rx_expected_len = byte_in;
+                rx_state = WAIT_RTCM_LEN_HIGH;
+                break;
+
+            case WAIT_RTCM_LEN_HIGH:
+                rx_expected_len |= ((uint16_t)byte_in << 8);
+                if (rx_expected_len == 0 || rx_expected_len > MAX_RTCM_PAYLOAD_SIZE) {
+                    // Invalid length, reset to hunting for sync byte
+                    rx_state = WAIT_SYNC;
+                }
+                else {
+                    rx_index = 0;
+                    rx_state = WAIT_PAYLOAD;
+                }
+                break;
+
             case WAIT_PAYLOAD:
                 rx_buffer[rx_index++] = byte_in;
-                if (rx_index >= sizeof(VelocityPayload)) {
+                if (rx_index >= rx_expected_len) {
                     rx_state = WAIT_CRC;
                 }
                 break;
 
             case WAIT_CRC: {
-                uint8_t expected_crc = compute_packet_crc8(rx_opcode, rx_buffer, sizeof(VelocityPayload));
+                uint8_t expected_crc = 0xFF;
+
+                if (rx_opcode == OPCODE_RX_VELOCITY) {
+                    expected_crc = compute_packet_crc8(rx_opcode, rx_buffer, sizeof(VelocityPayload));
+                }
+                else if (rx_opcode == OPCODE_RX_RTCM) {
+                    // Compute CRC over opcode (1B) + length (2B) + payload (N B)
+                    uint8_t header[3] = {rx_opcode, (uint8_t)(rx_expected_len & 0xFF), (uint8_t)((rx_expected_len >> 8) & 0xFF)};
+                    expected_crc = update_crc8(compute_crc8(header, 3), rx_buffer, rx_expected_len);
+                }
 
                 if (byte_in == expected_crc) {
-                    VelocityPayload cmd;
-                    memcpy(&cmd, rx_buffer, sizeof(VelocityPayload));
-                    set_robot_desired_velocity(cmd.linear_x, cmd.angular_z);
+                    if (rx_opcode == OPCODE_RX_VELOCITY) {
+                        VelocityPayload cmd;
+                        memcpy(&cmd, rx_buffer, sizeof(VelocityPayload));
+                        set_robot_desired_velocity(cmd.linear_x, cmd.angular_z);
+                    }
+                    else if (rx_opcode == OPCODE_RX_RTCM) {
+                        // Forward RTCM corrections directly to Quectel LC29HDA RX
+                        write_gps_rtcm(rx_buffer, rx_expected_len);
+                    }
                 }
 
                 rx_state = WAIT_SYNC;
@@ -142,42 +149,43 @@ void read_incoming_packets() {
 
 
 
-
-
-
-
 void setup() {
     Serial.begin(JETSON_COMMUNICATION_BAUD_RATE);
 
-    initIMU();
-    initGPS();
+    bool imu_initialization_success = init_imu();
+    init_gps();
+    init_motors();
+
+    if (!imu_initialization_success) {
+        while (true);
+    }
+}
+
+void loop_normal() {
+    read_incoming_packets();
+
+    send_imu_data();
+    send_gps_data();
 }
 
 
 
-unsigned long last_imu_time_ms = 0;
-unsigned long last_gps_time_ms = 0;
+void loop_calibration() {
+    RawImuData raw;
+    if (!read_raw_imu_data(raw)) return;
+
+    char body[176];
+    int body_length = snprintf(body, sizeof(body), "IMUCAL,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.3f,%.3f,%.3f", raw.ax, raw.ay, raw.az, raw.gx, raw.gy, raw.gz, raw.mx, raw.my, raw.mz);
+    if (body_length <= 0 || body_length >= (int)sizeof(body)) return;
+
+    const uint8_t checksum = compute_crc8(body, (size_t)body_length);
+    char out[192];
+    snprintf(out, sizeof(out), "$%s*%02X\r\n", body, checksum);
+    Serial.print(out);
+}
+
 
 void loop() {
-    // Continuously parse incoming velocity commands whenever they are available
-    read_incoming_packets();
-
-    // parse incoming GPS serial as quickly as possible
-    while (Serial1.available() > 0) {
-        gps.encode(Serial1.read());
-    }
-
-    unsigned long time_now = millis();
-
-    // Transmit IMU data at 100 Hz
-    if (time_now - last_imu_time_ms >= IMU_SAMPLE_RATE_MS) {
-        last_imu_time_ms = time_now;
-        send_imu_data();
-    }
-
-    // Transmit GPS data at 10 Hz
-    if (time_now - last_gps_time_ms >= GPS_SAMPLE_RATE_MS) {
-        last_gps_time_ms = time_now;
-        send_gps_data();
-    }
+    if (CALIBRATE_IMU) loop_calibration();
+    else loop_normal();
 }

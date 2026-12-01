@@ -2,3 +2,6 @@ pygeomag
 pyserial
 datetime
 scipy
+numpy
+ahrs
+PyYAML

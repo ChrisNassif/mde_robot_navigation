@@ -2,6 +2,7 @@ ekf_filter_node:
   ros__parameters:
     frequency: 50.0
     sensor_timeout: 0.3
+    transform_time_tolerance: 0.1 # Tolerance for TF lookups (prevents dropping odom-frame /gps/vel messages)
     two_d_mode: true          # 2D Nav2 navigation (No Z axis, roll, pitch, etc etc)
     publish_tf: true          # Publishes odom -> base_link transform
 
@@ -26,6 +27,21 @@ ekf_filter_node:
     odom0_queue_size: 10
 
 
+    twist0: /gps/vel
+    # Matrix order: [x, y, z,
+    #                roll, pitch, yaw,
+    #                vx, vy, vz,
+    #                vroll, vpitch, vyaw,
+    #                ax, ay, az]
+    twist0_config: [false, false, false,
+                    false, false, false,
+                    true,  true,  false,  # vx (East), vy (North) global planar velocities
+                    false, false, false,
+                    false, false, false]
+    twist0_differential: false
+    twist0_queue_size: 10
+
+
     imu0: /imu
     # Matrix order: [x, y, z,
     #                roll, pitch, yaw,
@@ -35,8 +51,8 @@ ekf_filter_node:
     imu0_config: [false, false, false,
                   false, false, true,   # Absolute yaw (aka heading)
                   false, false, false,
-                  false, false, true,   # Yaw angular velocity (velocity about the z axis or vz)
-                  true,  false, false]  # Forward linear acceleration (acceleration about the x axis or ax)
+                  false, false, true,   # Yaw angular velocity (velocity about the z axis or vyaw)
+                  false, false, false]  # Linear acceleration disabled to prevent double-integration drift without wheel odom
     imu0_differential: false
     imu0_remove_gravitational_acceleration: true
     imu0_queue_size: 10
