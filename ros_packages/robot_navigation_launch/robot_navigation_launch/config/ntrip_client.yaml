@@ -1,12 +1,12 @@
 
-# TODO: make sure that these parameters are actually correct and get the credentials from VTTI hopefully
+# TODO: make sure that these parameters are actually correct and test them
 ntrip_client:
   ros__parameters:
-    host: "vtti-ntrip.internal.vt.edu"
+    host: "ntrip-pub.vtti.vt.edu"
     port: 2101
-    mountpoint: "VTTI_BASE"
-    username: "your_vt_user"
-    password: "your_vt_password"
+    mountpoint: "SR_RTCM3"
+    username: "cnassif"
+    password: "m@pn@vr0b0t"
 
     # ROS topic settings:
     rtcm_topic: "/rtcm"
