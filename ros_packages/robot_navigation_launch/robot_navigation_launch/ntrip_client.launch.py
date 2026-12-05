@@ -18,11 +18,16 @@ def generate_launch_description():
 
     ntrip_node = Node(
         package="ntrip_client",
-        executable="ntrip_client_node",
+        executable="ntrip_ros.py",
         name="ntrip_client",
         output="screen",
         emulate_tty=True,
         parameters=[LaunchConfiguration("params_file")],
+        remappings=[
+            ("rtcm", "/rtcm"),
+            ("fix", "/gps/fix"),
+            ("nmea", "/gps/nmea"),
+        ],
         respawn=True,
         respawn_delay=2.0
     )

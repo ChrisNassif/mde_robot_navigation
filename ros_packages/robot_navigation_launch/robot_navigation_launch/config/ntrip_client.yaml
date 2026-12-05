@@ -1,15 +1,12 @@
 
-# TODO: make sure that these parameters are actually correct and test them
 ntrip_client:
   ros__parameters:
     host: "ntrip-pub.vtti.vt.edu"
     port: 2101
     mountpoint: "SR_RTCM3"
+    authenticate: true
     username: "cnassif"
     password: "m@pn@vr0b0t"
 
-    # ROS topic settings:
-    rtcm_topic: "/rtcm"
-    send_nmea: true
-    nmea_topic: "/gps/nmea"
-    reconnect_delay_s: 3.0
+    rtcm_message_package: "rtcm_msgs"
+    reconnect_attempt_wait_seconds: 3
