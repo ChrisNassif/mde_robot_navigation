@@ -1,35 +1,3 @@
-import os
-
-import launch
-from launch.actions import IncludeLaunchDescription
-from launch_ros.actions import ComposableNodeContainer
-from launch_ros.descriptions import ComposableNode
-from ament_index_python.packages import get_package_share_directory
-from launch.launch_description_sources import AnyLaunchDescriptionSource
-
-
-
-def generate_launch_description():
-    realsense_camera_node = ComposableNode(
-        name='camera',
-        namespace='',
-        package='realsense2_camera',
-        plugin='realsense2_camera::RealSenseNodeFactory',
-        extra_arguments=[
-            {'use_intra_process_comms': True}
-        ],
-        parameters=[{
-            'enable_infra1': True,
-            'enable_infra2': True,
-            'enable_color': False,
-            'enable_depth': True,
-            'depth_module.emitter_enabled': 0,
-            'depth_module.infra_profile': '640,360,60',
-            'depth_module.depth_profile': '640,360,60',
-            'depth_module.profile': '640,360,60',  # For backwards compatibility
-            'enable_gyro': True,
-            'enable_accel': True,
-            'gyro_fps': 200,
             'accel_fps': 200,  # set to 250 for rs d435i
             'unite_imu_method': 2
         }],
